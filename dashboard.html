@@ -1,0 +1,962 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Ambiental | EcoBattle Perú</title>
+
+<style>
+:root {
+  --verde: #064e3b;
+  --esmeralda: #059669;
+  --limon: #c4f082;
+  --fondo: #f1f5ef;
+  --texto: #183d32;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: var(--verde);
+  color: white;
+  padding: 20px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+header a {
+  color: white;
+  text-decoration: none;
+}
+
+.logo {
+  color: var(--limon);
+  font-size: 23px;
+  font-weight: bold;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 14px;
+}
+
+main {
+  max-width: 1450px;
+  margin: auto;
+  padding: 25px;
+}
+
+.hero {
+  background: linear-gradient(120deg,#064e3b,#087f5b);
+  color: white;
+  border-radius: 22px;
+  padding: 35px;
+  margin-bottom: 25px;
+}
+
+.hero h1 {
+  font-size: clamp(28px,4vw,42px);
+  margin: 12px 0;
+}
+
+.hero small {
+  color: var(--limon);
+  letter-spacing: 2px;
+}
+
+.hero p {
+  color: #d1fae5;
+  line-height: 1.6;
+}
+
+.panel {
+  background: white;
+  border: 1px solid #e1e9e3;
+  border-radius: 16px;
+  padding: 23px;
+  margin-bottom: 22px;
+  box-shadow: 0 4px 15px #00000005;
+}
+
+.acceso {
+  max-width: 600px;
+  margin: 25px auto;
+}
+
+input, select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccd9d0;
+  border-radius: 9px;
+  font: inherit;
+  background: white;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+button {
+  padding: 13px 20px;
+  border: none;
+  border-radius: 9px;
+  background: var(--verde);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.secundario {
+  background: #e6f0e9;
+  color: var(--verde);
+}
+
+.acceso button {
+  width: 100%;
+  margin-top: 15px;
+}
+
+.barra-superior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 15px;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.kpi {
+  background: white;
+  padding: 23px;
+  border-radius: 15px;
+  border-left: 5px solid var(--esmeralda);
+  box-shadow: 0 4px 15px #00000005;
+}
+
+.kpi small {
+  color: #687b70;
+}
+
+.numero {
+  display: block;
+  font-size: 36px;
+  font-weight: bold;
+  color: var(--verde);
+  margin: 12px 0;
+}
+
+.graficos {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 20px;
+}
+
+h2 {
+  font-size: 20px;
+  margin-top: 0;
+}
+
+.fila-barra {
+  margin: 18px 0;
+}
+
+.etiqueta-barra {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 14px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.pista {
+  height: 15px;
+  border-radius: 8px;
+  background: #e8f0e9;
+  overflow: hidden;
+}
+
+.relleno {
+  height: 100%;
+  border-radius: 8px;
+  background: var(--esmeralda);
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 850px;
+}
+
+th {
+  background: var(--verde);
+  color: white;
+  padding: 14px;
+  text-align: left;
+  font-size: 13px;
+}
+
+td {
+  padding: 14px;
+  border-bottom: 1px solid #e5ebe6;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+tbody tr:hover {
+  background: #f2f8f3;
+}
+
+.insignia {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  background: #edf2ef;
+  color: #315447;
+}
+
+.pendiente {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.atendido {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.aviso {
+  background: #edf4e5;
+  padding: 15px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.error {
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.muted {
+  color: #687b70;
+  font-size: 13px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  font-size: 13px;
+  color: #687b70;
+}
+
+@media(max-width:850px) {
+  .kpis { grid-template-columns: repeat(2,1fr); }
+  .graficos { grid-template-columns: 1fr; }
+  .filtros { grid-template-columns: 1fr; }
+}
+
+@media(max-width:450px) {
+  main { padding: 12px; }
+  .hero { padding: 23px; }
+  .kpi { padding: 14px; }
+  .numero { font-size: 28px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <a class="logo" href="/">🌱 EcoBattle Perú</a>
+
+  <nav>
+    <a href="/">Inicio</a>
+    <a href="/reportar.html">Reportar residuos</a>
+    <a href="/dashboard.html">Dashboard</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero">
+  <small>OBSERVATORIO AMBIENTAL CIUDADANO</small>
+  <h1>Dashboard ambiental</h1>
+  <p>
+    Inteligencia ambiental para transformar nuestra ciudad.
+    Monitoreo de residuos sólidos y participación ciudadana.
+  </p>
+  <strong>PROYECTO PILOTO — CHORRILLOS</strong>
+</section>
+
+<section id="acceso" class="panel acceso">
+
+  <h2>🔒 Acceso al observatorio</h2>
+
+  <p>
+    Ingresa la contraseña piloto para consultar
+    los reportes almacenados en EcoBattle Perú.
+  </p>
+
+  <form id="formAcceso">
+
+    <label for="token">Contraseña de acceso piloto</label>
+
+    <input id="token"
+      type="password"
+      autocomplete="off"
+      minlength="32"
+      placeholder="Ingresa tu contraseña"
+      required>
+
+    <button type="submit" id="btnAcceso">
+      Ingresar al dashboard
+    </button>
+
+  </form>
+
+  <p id="mensajeAcceso" role="status"></p>
+
+</section>
+
+<section id="dashboard" hidden>
+
+  <div class="barra-superior">
+
+    <div>
+      <strong>Monitoreo ambiental</strong>
+      <p id="actualizacion" class="muted"></p>
+    </div>
+
+    <div>
+      <button id="btnActualizar" type="button">
+        Actualizar datos
+      </button>
+
+      <button id="btnSalir" type="button" class="secundario">
+        Cerrar sesión
+      </button>
+    </div>
+
+  </div>
+
+  <p class="aviso">
+    Proyecto piloto en validación.
+    La información puede incluir registros de prueba
+    y no representa estadísticas oficiales del distrito.
+  </p>
+
+  <section class="panel">
+
+    <h2>Filtros de información</h2>
+
+    <div class="filtros">
+
+      <div>
+        <label for="filtroZona">Zona o barrio</label>
+        <select id="filtroZona"></select>
+      </div>
+
+      <div>
+        <label for="filtroTipo">Tipo de residuo</label>
+        <select id="filtroTipo"></select>
+      </div>
+
+      <div>
+        <label for="filtroEstado">Estado del reporte</label>
+        <select id="filtroEstado"></select>
+      </div>
+
+    </div>
+
+    <br>
+
+    <button id="btnLimpiar" class="secundario" type="button">
+      Limpiar filtros
+    </button>
+
+  </section>
+
+  <section class="kpis">
+
+    <article class="kpi">
+      <small>📋 Total de reportes</small>
+      <span class="numero" id="total">—</span>
+      <small>Registros ambientales</small>
+    </article>
+
+    <article class="kpi">
+      <small>📍 Zonas reportadas</small>
+      <span class="numero" id="zonas">—</span>
+      <small>Barrios identificados</small>
+    </article>
+
+    <article class="kpi">
+      <small>📷 Evidencias fotográficas</small>
+      <span class="numero" id="fotos">—</span>
+      <small>Reportes con imágenes</small>
+    </article>
+
+    <article class="kpi">
+      <small>🗺️ Distritos participantes</small>
+      <span class="numero" id="distritos">—</span>
+      <small>Cobertura territorial</small>
+    </article>
+
+    <article class="kpi">
+      <small>⚠️ Reportes pendientes</small>
+      <span class="numero" id="pendientes">—</span>
+      <small>Pendientes de atención</small>
+    </article>
+
+    <article class="kpi">
+      <small>✅ Porcentaje de atención</small>
+      <span class="numero" id="atencion">—</span>
+      <small>Reportes con estado Atendido</small>
+    </article>
+
+  </section>
+
+  <section class="graficos">
+
+    <article class="panel">
+      <h2>Reportes por zona</h2>
+      <div id="graficoZonas"></div>
+    </article>
+
+    <article class="panel">
+      <h2>Tipos de residuos</h2>
+      <div id="graficoTipos"></div>
+    </article>
+
+    <article class="panel">
+      <h2>Estado de los reportes</h2>
+      <div id="graficoEstados"></div>
+    </article>
+
+    <article class="panel">
+      <h2>Nivel de acumulación</h2>
+      <div id="graficoCantidad"></div>
+    </article>
+
+  </section>
+
+  <section class="panel">
+
+    <h2>Últimos reportes ambientales</h2>
+
+    <p class="muted" id="resumenTabla"></p>
+
+    <div class="tabla-contenedor">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Distrito</th>
+            <th>Zona</th>
+            <th>Tipo de residuo</th>
+            <th>Cantidad</th>
+            <th>Estado</th>
+            <th>Fotografía</th>
+          </tr>
+        </thead>
+
+        <tbody id="tablaReportes"></tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+</section>
+
+</main>
+
+<footer>
+  EcoBattle Perú © 2026<br><br>
+  Reporta. Participa. Transforma.
+</footer>
+
+<script>
+
+const el = id => document.getElementById(id);
+
+let reportes = [];
+let controlador = null;
+
+const normalizar = valor =>
+  String(valor ?? "").trim();
+
+const formatoNumero = new Intl.NumberFormat("es-PE");
+
+const formatoFecha = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima",
+  dateStyle: "short",
+  timeStyle: "short"
+});
+
+function fechaLocal(valor) {
+
+  const fecha = new Date(valor);
+
+  return valor && !isNaN(fecha.getTime())
+    ? formatoFecha.format(fecha)
+    : "Sin fecha";
+
+}
+
+function contarPor(datos, campo) {
+
+  const grupos = new Map();
+
+  datos.forEach(reporte => {
+
+    const valor =
+      normalizar(reporte[campo]) || "Sin especificar";
+
+    grupos.set(valor, (grupos.get(valor) || 0) + 1);
+
+  });
+
+  return [...grupos.entries()].sort(
+    (a,b) => b[1] - a[1] ||
+    a[0].localeCompare(b[0], "es")
+  );
+
+}
+
+function dibujarBarras(id, datos, campo) {
+
+  const contenedor = el(id);
+  contenedor.replaceChildren();
+
+  const grupos = contarPor(datos, campo);
+
+  if (!grupos.length) {
+    contenedor.textContent = "No hay reportes disponibles.";
+    return;
+  }
+
+  const maximo = grupos[0][1];
+
+  grupos.forEach(([nombre, cantidad]) => {
+
+    const fila = document.createElement("div");
+    fila.className = "fila-barra";
+
+    const etiqueta = document.createElement("div");
+    etiqueta.className = "etiqueta-barra";
+
+    const titulo = document.createElement("span");
+    titulo.textContent = nombre;
+
+    const numero = document.createElement("strong");
+    numero.textContent = formatoNumero.format(cantidad);
+
+    etiqueta.append(titulo, numero);
+
+    const pista = document.createElement("div");
+    pista.className = "pista";
+
+    const barra = document.createElement("div");
+    barra.className = "relleno";
+    barra.style.width = (cantidad / maximo * 100) + "%";
+
+    if (nombre === "Alta" || nombre === "Pendiente") {
+      barra.style.background = "#d97706";
+    }
+
+    if (nombre === "Baja") {
+      barra.style.background = "#65a30d";
+    }
+
+    pista.append(barra);
+    fila.append(etiqueta, pista);
+    contenedor.append(fila);
+
+  });
+
+}
+
+function cargarFiltro(id, campo) {
+
+  const select = el(id);
+
+  select.replaceChildren();
+
+  select.add(new Option("Todos", ""));
+
+  const valores = [...new Set(
+    reportes.map(r => normalizar(r[campo])).filter(Boolean)
+  )].sort((a,b) => a.localeCompare(b, "es"));
+
+  valores.forEach(valor => {
+
+    select.add(new Option(valor, valor));
+
+  });
+
+}
+
+function mostrarTabla(datos) {
+
+  const tabla = el("tablaReportes");
+  tabla.replaceChildren();
+
+  el("resumenTabla").textContent =
+    "Mostrando " + Math.min(datos.length,100) +
+    " de " + datos.length + " reportes filtrados.";
+
+  if (!datos.length) {
+
+    const fila = tabla.insertRow();
+    const celda = fila.insertCell();
+
+    celda.colSpan = 7;
+    celda.textContent = "No hay reportes para estos filtros.";
+
+    return;
+  }
+
+  datos.slice(0,100).forEach(reporte => {
+
+    const fila = tabla.insertRow();
+
+    const valores = [
+      fechaLocal(reporte.fecha_reporte),
+      reporte.distrito,
+      reporte.zona,
+      reporte.tipo_residuo,
+      reporte.cantidad
+    ];
+
+    valores.forEach(valor => {
+
+      const celda = fila.insertCell();
+      celda.textContent =
+        normalizar(valor) || "—";
+
+    });
+
+    const estado = fila.insertCell();
+    const insignia = document.createElement("span");
+
+    insignia.className = "insignia";
+
+    const nombreEstado = normalizar(reporte.estado);
+
+    if (nombreEstado.toLowerCase() === "pendiente") {
+      insignia.classList.add("pendiente");
+    }
+
+    if (nombreEstado.toLowerCase() === "atendido") {
+      insignia.classList.add("atendido");
+    }
+
+    insignia.textContent = nombreEstado || "Sin estado";
+
+    estado.append(insignia);
+
+    const foto = fila.insertCell();
+
+    foto.textContent = reporte.tiene_foto ? "Sí" : "No";
+
+  });
+
+}
+
+function actualizarDashboard() {
+
+  const zona = el("filtroZona").value;
+  const tipo = el("filtroTipo").value;
+  const estado = el("filtroEstado").value;
+
+  const datos = reportes.filter(r =>
+    (!zona || normalizar(r.zona) === zona) &&
+    (!tipo || normalizar(r.tipo_residuo) === tipo) &&
+    (!estado || normalizar(r.estado) === estado)
+  );
+
+  const total = datos.length;
+
+  const zonas = new Set(
+    datos.map(r => normalizar(r.zona)).filter(Boolean)
+  ).size;
+
+  const distritos = new Set(
+    datos.map(r => normalizar(r.distrito)).filter(Boolean)
+  ).size;
+
+  const fotos = datos.filter(r => r.tiene_foto).length;
+
+  const pendientes = datos.filter(r =>
+    normalizar(r.estado).toLowerCase() === "pendiente"
+  ).length;
+
+  const atendidos = datos.filter(r =>
+    normalizar(r.estado).toLowerCase() === "atendido"
+  ).length;
+
+  el("total").textContent = formatoNumero.format(total);
+  el("zonas").textContent = formatoNumero.format(zonas);
+  el("distritos").textContent = formatoNumero.format(distritos);
+  el("fotos").textContent = formatoNumero.format(fotos);
+  el("pendientes").textContent = formatoNumero.format(pendientes);
+
+  el("atencion").textContent = total
+    ? (atendidos / total * 100).toFixed(1) + "%"
+    : "—";
+
+  dibujarBarras("graficoZonas", datos, "zona");
+  dibujarBarras("graficoTipos", datos, "tipo_residuo");
+  dibujarBarras("graficoEstados", datos, "estado");
+  dibujarBarras("graficoCantidad", datos, "cantidad");
+
+  mostrarTabla(datos);
+
+}
+
+async function consultarReportes(token, signal) {
+
+  let offset = 0;
+
+  const registros = new Map();
+
+  for (let pagina = 0; pagina < 50; pagina++) {
+
+    const respuesta = await fetch(
+      "/api/reportes?offset=" + offset,
+      {
+        method: "GET",
+        cache: "no-store",
+        signal,
+        headers: {
+          "x-pilot-token": token
+        }
+      }
+    );
+
+    const data = await respuesta.json().catch(() => ({}));
+
+    if (!respuesta.ok || data.consultado !== true ||
+        !Array.isArray(data.reportes)) {
+
+      throw new Error(
+        data.mensaje || "No se pudieron consultar los datos."
+      );
+
+    }
+
+    data.reportes.forEach(r => registros.set(r.id, r));
+
+    if (data.siguiente_offset === null) {
+
+      return [...registros.values()];
+
+    }
+
+    if (!Number.isSafeInteger(data.siguiente_offset) ||
+        data.siguiente_offset <= offset) {
+
+      throw new Error("Error en la paginación de reportes.");
+
+    }
+
+    offset = data.siguiente_offset;
+
+  }
+
+  throw new Error(
+    "Se superó el límite de consulta del dashboard piloto."
+  );
+
+}
+
+function cerrarSesion() {
+
+  if (controlador) controlador.abort();
+
+  controlador = null;
+  reportes = [];
+
+  el("token").value = "";
+
+  el("dashboard").hidden = true;
+  el("acceso").hidden = false;
+
+  el("mensajeAcceso").textContent = "";
+  el("mensajeAcceso").className = "";
+
+  el("actualizacion").textContent = "";
+  el("resumenTabla").textContent = "";
+
+  ["total","zonas","distritos","fotos",
+   "pendientes","atencion"].forEach(id => {
+
+    el(id).textContent = "—";
+
+  });
+
+  ["filtroZona","filtroTipo","filtroEstado",
+   "graficoZonas","graficoTipos","graficoEstados",
+   "graficoCantidad","tablaReportes"].forEach(id => {
+
+    el(id).replaceChildren();
+
+  });
+
+  el("btnAcceso").disabled = false;
+  el("btnAcceso").textContent = "Ingresar al dashboard";
+
+}
+
+el("formAcceso").addEventListener(
+  "submit",
+  async function(evento) {
+
+    evento.preventDefault();
+
+    const boton = el("btnAcceso");
+    const mensaje = el("mensajeAcceso");
+    const token = el("token").value;
+
+    if (boton.disabled) return;
+
+    const actual = new AbortController();
+    controlador = actual;
+
+    boton.disabled = true;
+    boton.textContent = "Consultando Supabase...";
+
+    mensaje.className = "";
+    mensaje.textContent = "Cargando información...";
+
+    try {
+
+      const datos = await consultarReportes(
+        token, actual.signal
+      );
+
+      if (controlador !== actual) return;
+
+      reportes = datos;
+
+      cargarFiltro("filtroZona","zona");
+      cargarFiltro("filtroTipo","tipo_residuo");
+      cargarFiltro("filtroEstado","estado");
+
+      actualizarDashboard();
+
+      el("actualizacion").textContent =
+        "Última consulta: " + formatoFecha.format(new Date());
+
+      el("acceso").hidden = true;
+      el("dashboard").hidden = false;
+
+      mensaje.textContent = "";
+
+    } catch(error) {
+
+      if (controlador !== actual) return;
+
+      mensaje.className = "error";
+      mensaje.textContent = error.message;
+
+    } finally {
+
+      if (controlador === actual) {
+
+        el("token").value = "";
+
+        boton.disabled = false;
+        boton.textContent = "Ingresar al dashboard";
+
+        controlador = null;
+
+      }
+
+    }
+
+});
+
+["filtroZona","filtroTipo","filtroEstado"].forEach(id => {
+
+  el(id).addEventListener("change", actualizarDashboard);
+
+});
+
+el("btnLimpiar").addEventListener("click", () => {
+
+  el("filtroZona").value = "";
+  el("filtroTipo").value = "";
+  el("filtroEstado").value = "";
+
+  actualizarDashboard();
+
+});
+
+el("btnSalir").addEventListener("click", cerrarSesion);
+
+el("btnActualizar").addEventListener("click", () => {
+
+  cerrarSesion();
+
+  el("mensajeAcceso").textContent =
+    "Ingresa tu contraseña para consultar los datos actualizados.";
+
+  el("token").focus();
+
+});
+
+window.addEventListener("pagehide", cerrarSesion);
+
+</script>
+
+</body>
+</html>
