@@ -23,36 +23,21 @@ export default {
 
     try {
       const respuesta = await fetch(
-        `${url.replace(/\/$/, "")}/rest/v1/reportes?select=id&limit=0`,
+        `${url.replace(/\/$/, "")}/auth/v1/health`,
         {
           headers: { apikey: key },
           signal: AbortSignal.timeout(10000)
         }
       );
 
-      const datos = await respuesta.json();
-
-      if (datos.code === "42501") {
-        return responder({
-          proyecto: "EcoBattle Peru",
-          conectado: true,
-          seguridad: "Acceso restringido",
-          mensaje: "Conexion exitosa con Supabase"
-        });
-      }
-
-      if (respuesta.ok) {
-        return responder({
-          conectado: true,
-          mensaje: "Revisar permisos de lectura"
-        });
-      }
-
       return responder({
-        conectado: false,
-        mensaje: "Revisar conexion con Supabase",
-        codigo: respuesta.status
-      }, 502);
+        proyecto: "EcoBattle Peru",
+        conectado: respuesta.ok,
+        codigo: respuesta.status,
+        mensaje: respuesta.ok
+          ? "Conexion exitosa con Supabase"
+          : "Revisar URL y clave publicable"
+      }, respuesta.ok ? 200 : 502);
 
     } catch {
       return responder({
