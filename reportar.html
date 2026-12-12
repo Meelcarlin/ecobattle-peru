@@ -1,0 +1,350 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reportar residuos | EcoBattle Perú</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5ef;
+  color: #183d32;
+}
+
+header {
+  background: #064e3b;
+  color: white;
+  padding: 22px;
+}
+
+header a {
+  color: #c4f082;
+  text-decoration: none;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 18px;
+}
+
+.hero {
+  background: #064e3b;
+  color: white;
+  padding: 28px;
+  border-radius: 18px;
+  margin-bottom: 20px;
+}
+
+.hero h1 {
+  font-size: 34px;
+  margin: 12px 0;
+}
+
+.hero span { color: #c4f082; }
+
+form {
+  background: white;
+  padding: 24px;
+  border-radius: 18px;
+  box-shadow: 0 4px 20px #0000000a;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccd9d0;
+  border-radius: 9px;
+  font: inherit;
+  background: white;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.gps {
+  background: #e1f2e7;
+  color: #065f46;
+}
+
+.enviar {
+  background: #047857;
+  color: white;
+  margin-top: 22px;
+}
+
+.coordenadas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.aviso {
+  background: #edf4e5;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 18px;
+}
+
+#vistaFoto {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+
+#estadoGPS, #resultado {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  font-size: 13px;
+  color: #64766c;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <a href="/">🌱 EcoBattle Perú</a>
+</header>
+
+<main>
+
+<section class="hero">
+  <small>OBSERVATORIO AMBIENTAL CIUDADANO</small>
+  <h1>Tu ciudad.<br>Tu voz.<br><span>Tu impacto.</span></h1>
+  <p>Ayúdanos a identificar los puntos críticos de acumulación de residuos.</p>
+</section>
+
+<form id="formReporte">
+
+  <h2>Nuevo reporte ambiental</h2>
+  <p>Proyecto piloto — Chorrillos</p>
+
+  <div class="aviso">
+    Versión de prueba. Los datos y fotografías
+    ingresados todavía no se enviarán a la
+    base de datos.
+  </div>
+
+  <label for="distrito">Distrito</label>
+  <select id="distrito" required>
+    <option value="Chorrillos">Chorrillos</option>
+  </select>
+
+  <label for="zona">Barrio o sector</label>
+  <input id="zona" type="text"
+    placeholder="Nombre de tu zona"
+    maxlength="100" required>
+
+  <label for="direccion">Dirección o referencia</label>
+  <input id="direccion" type="text"
+    placeholder="Calle, avenida o parque"
+    maxlength="200" required>
+
+  <label>Ubicación del punto crítico</label>
+
+  <button type="button" class="gps"
+    onclick="obtenerUbicacion()">
+    📍 Obtener ubicación GPS
+  </button>
+
+  <p id="estadoGPS" aria-live="polite">
+    Activa tu ubicación o ingresa las coordenadas.
+  </p>
+
+  <div class="coordenadas">
+    <div>
+      <label for="latitud">Latitud</label>
+      <input id="latitud" type="number"
+        step="any" min="-90" max="90" required>
+    </div>
+
+    <div>
+      <label for="longitud">Longitud</label>
+      <input id="longitud" type="number"
+        step="any" min="-180" max="180" required>
+    </div>
+  </div>
+
+  <label for="foto">📷 Fotografía de los residuos</label>
+
+  <input id="foto" type="file"
+    accept="image/jpeg,image/png,image/webp">
+
+  <small>Formatos JPG, PNG o WebP. Máximo 5 MB.</small>
+
+  <img id="vistaFoto" alt="Vista previa de la fotografía" hidden>
+
+  <label for="tipo">Tipo de residuo</label>
+
+  <select id="tipo" required>
+    <option value="">Selecciona una opción</option>
+    <option>Residuos domésticos</option>
+    <option>Plásticos y reciclables</option>
+    <option>Residuos orgánicos</option>
+    <option>Desmonte de construcción</option>
+    <option>Muebles y objetos voluminosos</option>
+    <option>Residuos mixtos</option>
+    <option>Otros</option>
+  </select>
+
+  <label for="cantidad">Cantidad aproximada</label>
+
+  <select id="cantidad" required>
+    <option value="">Selecciona la cantidad</option>
+    <option value="Baja">🟢 Baja — Pocos residuos</option>
+    <option value="Media">🟠 Media — Varias bolsas</option>
+    <option value="Alta">🔴 Alta — Gran acumulación</option>
+  </select>
+
+  <label for="descripcion">Descripción adicional</label>
+
+  <textarea id="descripcion" rows="4"
+    maxlength="500"
+    placeholder="Describe el problema encontrado..."></textarea>
+
+  <div class="aviso">
+    No incluyas rostros, placas de vehículos
+    ni información personal en las fotografías.
+    No manipules residuos peligrosos.
+  </div>
+
+  <button type="submit" class="enviar">
+    Preparar reporte de prueba
+  </button>
+
+  <p id="resultado" role="status"></p>
+
+</form>
+
+</main>
+
+<footer>
+  EcoBattle Perú © 2026<br>
+  Reporta. Participa. Transforma.<br>
+  Plataforma ciudadana de acceso gratuito.
+</footer>
+
+<script>
+
+function obtenerUbicacion() {
+  const estado = document.getElementById("estadoGPS");
+
+  if (!navigator.geolocation) {
+    estado.textContent =
+      "Tu navegador no admite geolocalización.";
+    return;
+  }
+
+  estado.textContent = "Buscando tu ubicación...";
+
+  navigator.geolocation.getCurrentPosition(
+    function(posicion) {
+
+      document.getElementById("latitud").value =
+        posicion.coords.latitude.toFixed(6);
+
+      document.getElementById("longitud").value =
+        posicion.coords.longitude.toFixed(6);
+
+      estado.textContent =
+        "✅ Ubicación obtenida. Precisión aproximada: " +
+        Math.round(posicion.coords.accuracy) + " metros.";
+    },
+    function() {
+      estado.textContent =
+        "No se obtuvo la ubicación. Revisa los permisos o ingresa las coordenadas.";
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+}
+
+let urlFoto = null;
+
+document.getElementById("foto")
+.addEventListener("change", function() {
+
+  const archivo = this.files[0];
+  const vista = document.getElementById("vistaFoto");
+
+  if (urlFoto) URL.revokeObjectURL(urlFoto);
+
+  vista.hidden = true;
+  vista.removeAttribute("src");
+  urlFoto = null;
+
+  if (!archivo) return;
+
+  const permitidos = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!permitidos.includes(archivo.type)) {
+    alert("Selecciona una imagen JPG, PNG o WebP.");
+    this.value = "";
+    return;
+  }
+
+  if (archivo.size > 5 * 1024 * 1024) {
+    alert("La fotografía no debe superar los 5 MB.");
+    this.value = "";
+    return;
+  }
+
+  urlFoto = URL.createObjectURL(archivo);
+  vista.src = urlFoto;
+  vista.hidden = false;
+
+});
+
+document.getElementById("formReporte")
+.addEventListener("submit", function(evento) {
+
+  evento.preventDefault();
+
+  document.getElementById("resultado").textContent =
+    "✅ Formulario de prueba completado correctamente. " +
+    "Todavía no se han enviado datos a Supabase.";
+
+});
+
+</script>
+
+</body>
+</html>
