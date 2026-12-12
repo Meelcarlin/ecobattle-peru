@@ -83,6 +83,11 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .gps {
   background: #e1f2e7;
   color: #065f46;
@@ -122,6 +127,21 @@ button {
   line-height: 1.5;
 }
 
+.exito {
+  background: #dcfce7;
+  color: #166534;
+  padding: 15px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 15px;
+  border-radius: 10px;
+}
+
 footer {
   text-align: center;
   padding: 25px;
@@ -151,9 +171,9 @@ footer {
   <p>Proyecto piloto — Chorrillos</p>
 
   <div class="aviso">
-    Versión de prueba. Los datos y fotografías
-    ingresados todavía no se enviarán a la
-    base de datos.
+    🔒 Prueba privada del sistema.
+    El envío está reservado para usuarios autorizados.
+    Los reportes enviados se almacenarán en la base de datos.
   </div>
 
   <label for="distrito">Distrito</label>
@@ -201,7 +221,7 @@ footer {
   <input id="foto" type="file"
     accept="image/jpeg,image/png,image/webp">
 
-  <small>Formatos JPG, PNG o WebP. Máximo 5 MB.</small>
+  <small>Formatos JPG, PNG o WebP. Máximo 4 MB.</small>
 
   <img id="vistaFoto" alt="Vista previa de la fotografía" hidden>
 
@@ -239,8 +259,21 @@ footer {
     No manipules residuos peligrosos.
   </div>
 
-  <button type="submit" class="enviar">
-    Preparar reporte de prueba
+  <label for="token">🔒 Contraseña de acceso piloto</label>
+
+  <input id="token"
+    type="password"
+    autocomplete="off"
+    placeholder="Ingresa tu contraseña de pruebas"
+    minlength="32"
+    required>
+
+  <small>
+    Acceso temporal para las pruebas del proyecto.
+  </small>
+
+  <button type="submit" class="enviar" id="btnEnviar">
+    Enviar reporte ambiental
   </button>
 
   <p id="resultado" role="status"></p>
@@ -257,8 +290,11 @@ footer {
 
 <script>
 
+const el = id => document.getElementById(id);
+
 function obtenerUbicacion() {
-  const estado = document.getElementById("estadoGPS");
+
+  const estado = el("estadoGPS");
 
   if (!navigator.geolocation) {
     estado.textContent =
@@ -271,10 +307,10 @@ function obtenerUbicacion() {
   navigator.geolocation.getCurrentPosition(
     function(posicion) {
 
-      document.getElementById("latitud").value =
+      el("latitud").value =
         posicion.coords.latitude.toFixed(6);
 
-      document.getElementById("longitud").value =
+      el("longitud").value =
         posicion.coords.longitude.toFixed(6);
 
       estado.textContent =
@@ -283,7 +319,7 @@ function obtenerUbicacion() {
     },
     function() {
       estado.textContent =
-        "No se obtuvo la ubicación. Revisa los permisos o ingresa las coordenadas.";
+        "No se obtuvo la ubicación. Revisa los permisos.";
     },
     {
       enableHighAccuracy: true,
@@ -295,17 +331,20 @@ function obtenerUbicacion() {
 
 let urlFoto = null;
 
-document.getElementById("foto")
-.addEventListener("change", function() {
-
-  const archivo = this.files[0];
-  const vista = document.getElementById("vistaFoto");
+function limpiarFoto() {
 
   if (urlFoto) URL.revokeObjectURL(urlFoto);
 
-  vista.hidden = true;
-  vista.removeAttribute("src");
+  el("vistaFoto").hidden = true;
+  el("vistaFoto").removeAttribute("src");
   urlFoto = null;
+}
+
+el("foto").addEventListener("change", function() {
+
+  limpiarFoto();
+
+  const archivo = this.files[0];
 
   if (!archivo) return;
 
@@ -321,26 +360,105 @@ document.getElementById("foto")
     return;
   }
 
-  if (archivo.size > 5 * 1024 * 1024) {
-    alert("La fotografía no debe superar los 5 MB.");
+  if (archivo.size > 4 * 1024 * 1024) {
+    alert("La fotografía no debe superar los 4 MB.");
     this.value = "";
     return;
   }
 
   urlFoto = URL.createObjectURL(archivo);
-  vista.src = urlFoto;
-  vista.hidden = false;
+  el("vistaFoto").src = urlFoto;
+  el("vistaFoto").hidden = false;
 
 });
 
-document.getElementById("formReporte")
-.addEventListener("submit", function(evento) {
+el("formReporte").addEventListener(
+  "submit",
+  async function(evento) {
 
-  evento.preventDefault();
+    evento.preventDefault();
 
-  document.getElementById("resultado").textContent =
-    "✅ Formulario de prueba completado correctamente. " +
-    "Todavía no se han enviado datos a Supabase.";
+    const boton = el("btnEnviar");
+    const resultado = el("resultado");
+
+    if (boton.disabled) return;
+
+    boton.disabled = true;
+    boton.textContent = "Enviando reporte...";
+
+    resultado.className = "";
+    resultado.textContent =
+      "Conectando con EcoBattle Perú...";
+
+    const datos = new FormData();
+
+    datos.append("distrito", el("distrito").value);
+    datos.append("zona", el("zona").value.trim());
+    datos.append("direccion", el("direccion").value.trim());
+    datos.append("latitud", el("latitud").value);
+    datos.append("longitud", el("longitud").value);
+    datos.append("tipo_residuo", el("tipo").value);
+    datos.append("cantidad", el("cantidad").value);
+    datos.append("descripcion", el("descripcion").value.trim());
+
+    const foto = el("foto").files[0];
+
+    if (foto) {
+      datos.append("foto", foto);
+    }
+
+    try {
+
+      const respuesta = await fetch("/api/reportar", {
+        method: "POST",
+        headers: {
+          "x-pilot-token": el("token").value
+        },
+        body: datos
+      });
+
+      const data = await respuesta.json().catch(() => ({}));
+
+      if (respuesta.ok && data.registrado === true) {
+
+        this.reset();
+        limpiarFoto();
+
+        el("estadoGPS").textContent =
+          "Activa tu ubicación o ingresa las coordenadas.";
+
+        resultado.className = "exito";
+
+        resultado.textContent =
+          "✅ Reporte registrado correctamente. " +
+          "Código de seguimiento: " + data.id;
+
+      } else {
+
+        resultado.className = "error";
+
+        resultado.textContent =
+          "❌ " + (data.mensaje ||
+          "No se pudo confirmar el registro.") +
+          " (Código " + respuesta.status + ")";
+
+      }
+
+    } catch {
+
+      resultado.className = "error";
+
+      resultado.textContent =
+        "No se pudo confirmar el envío. " +
+        "Verifica la base de datos antes de reintentar.";
+
+    } finally {
+
+      el("token").value = "";
+      boton.disabled = false;
+      boton.textContent = "Enviar reporte ambiental";
+
+    }
 
 });
 
