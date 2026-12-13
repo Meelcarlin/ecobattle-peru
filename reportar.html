@@ -175,6 +175,15 @@ footer {
 #estadoGPS{color:var(--muted);margin:9px 0 0}
 #foto{border:1px dashed #9bb7a4;background:#f7faf5;padding:12px}
 #foto::file-selector-button{border:0;border-radius:7px;background:#e8f1df;color:var(--forest);padding:9px 12px;font-weight:700;margin-right:10px;cursor:pointer}
+#formReporte [hidden]{display:none!important}
+.opcionesFoto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+#formReporte .opcionesFoto button{font-size:14px;min-height:52px;padding:12px 8px;overflow-wrap:anywhere}
+#formReporte .fotoCamara{background:#087e59;color:#fff}
+#panelCamara{margin-top:12px;padding:12px;background:#f1f6f0;border:1px solid #c6dac8;border-radius:12px}
+#videoCamara{display:block;width:100%;max-height:360px;background:#172c25;border-radius:8px;object-fit:contain}
+#estadoCamara{font-size:13px;color:var(--muted);line-height:1.5;margin:9px 0}
+#estadoCamara:empty{display:none}
+@media(max-width:370px){.opcionesFoto{grid-template-columns:1fr}}
 #vistaFoto{background:#edf3eb;border:1px solid var(--line);padding:5px;max-height:340px}
 #resultado:empty{display:none} #formReporte #resultado:not(:empty){margin-top:14px} #formReporte #resultado.exito{color:#166534} #formReporte #resultado.error{color:#991b1b}
 .report-aside{display:grid;gap:14px}.report-aside .panel{background:white;margin:0;padding:20px}.report-aside h2{font-size:19px;margin:0 0 12px}.report-aside p,.report-aside li{font-size:14px;color:var(--muted)}.report-aside ol{padding-left:20px;margin:0}.report-aside li+li{margin-top:12px}.report-aside a{color:var(--leaf);font-weight:750;text-decoration:none}.report-aside .aside-tag{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--leaf);display:block;margin-bottom:8px}
@@ -251,10 +260,22 @@ footer {
   </section>
   <section class="report-section" aria-labelledby="paso02">
   <h3 class="report-heading" id="paso02"><span class="report-number">02</span>Evidencia y tipo de residuo</h3>
-  <label for="foto">📷 Fotografía de los residuos (opcional)</label>
-
-  <input id="foto" type="file"
-    accept="image/*">
+  <label id="etiquetaFoto">📷 Fotografía de los residuos (opcional)</label>
+  <div class="opcionesFoto" role="group" aria-labelledby="etiquetaFoto">
+    <button type="button" id="abrirCamara" class="fotoCamara">📷 Tomar fotografía</button>
+    <button type="button" id="abrirGaleria" class="gps">🖼 Elegir de galería</button>
+  </div>
+  <input id="foto" type="file" accept="image/*" hidden>
+  <input id="fotoCamaraNativa" type="file" accept="image/*" capture="environment" hidden>
+  <div id="panelCamara" hidden>
+    <video id="videoCamara" autoplay playsinline muted aria-label="Vista previa de la cámara"></video>
+    <div class="opcionesFoto">
+      <button type="button" id="capturarFoto" class="fotoCamara" disabled>Tomar foto</button>
+      <button type="button" id="cerrarCamara" class="gps">Cancelar cámara</button>
+    </div>
+  </div>
+  <p id="estadoCamara" role="status" aria-live="polite"></p>
+  <button type="button" id="abrirNativa" class="gps" hidden>Intentar con la cámara del celular</button>
 
   <small>JPG, PNG, WebP u otras imágenes compatibles con tu navegador. Las fotos se optimizan automáticamente antes de enviarse. Hasta 40 MB de origen.</small>
 
@@ -326,8 +347,9 @@ footer {
 const el = id => document.getElementById(id);
 let verificacionToken = "", widgetId = null, enviando = false;
 let fotoLista = null, procesandoFoto = false, errorFoto = false, seleccionFoto = 0;
+let camaraAbierta = false, flujoCamara = null, turnoCamara = 0;
 function actualizarBoton() {
-  el("btnEnviar").disabled = enviando || !verificacionToken || procesandoFoto || errorFoto;
+  el("btnEnviar").disabled = enviando || !verificacionToken || procesandoFoto || errorFoto || camaraAbierta;
 }
 function estadoVerificacion(mensaje, permitirReintento = false) {
   el("estadoVerificacion").textContent = mensaje;
@@ -454,10 +476,10 @@ async function optimizarFoto(archivo) {
   } finally { canvas.width = canvas.height = 1; }
 }
 
-el("foto").addEventListener("change", async function() {
+async function prepararFoto(archivo) {
+  if (!archivo || enviando) return;
   const seleccion = ++seleccionFoto;
   limpiarFoto();
-  const archivo = this.files[0];
   const estado = el("estadoFoto");
   errorFoto = false;
   procesandoFoto = !!archivo;
@@ -481,6 +503,95 @@ el("foto").addEventListener("change", async function() {
   } finally {
     if (seleccion === seleccionFoto) { procesandoFoto = false; actualizarBoton(); }
   }
+}
+function detenerCamara() {
+  ++turnoCamara;
+  if (flujoCamara) flujoCamara.getTracks().forEach(track => track.stop());
+  flujoCamara = null;
+  el("videoCamara").srcObject = null;
+  camaraAbierta = false;
+  el("panelCamara").hidden = true;
+  el("capturarFoto").disabled = true;
+  el("abrirCamara").disabled = enviando;
+  actualizarBoton();
+}
+function ofrecerCamaraNativa() {
+  el("estadoCamara").textContent = "No se pudo abrir la cámara aquí. Revisa los permisos o abre el enlace en Chrome o Safari. También puedes intentar con la cámara del celular o elegir de la galería.";
+  el("abrirNativa").hidden = false;
+}
+function abrirSelector(id) {
+  if (enviando) return;
+  detenerCamara();
+  el("estadoCamara").textContent = "";
+  el(id).value = "";
+  el(id).click();
+}
+el("abrirGaleria").addEventListener("click", () => abrirSelector("foto"));
+el("abrirNativa").addEventListener("click", () => abrirSelector("fotoCamaraNativa"));
+for (const id of ["foto", "fotoCamaraNativa"]) {
+  el(id).addEventListener("change", function() {
+    const archivo = this.files[0];
+    this.value = "";
+    if (archivo) prepararFoto(archivo);
+  });
+}
+el("abrirCamara").addEventListener("click", async () => {
+  if (enviando || camaraAbierta) return;
+  el("estadoCamara").textContent = "";
+  el("abrirNativa").hidden = true;
+  if (!navigator.mediaDevices?.getUserMedia) { ofrecerCamaraNativa(); return; }
+  const turno = ++turnoCamara;
+  camaraAbierta = true;
+  el("abrirCamara").disabled = true;
+  el("panelCamara").hidden = false;
+  el("capturarFoto").disabled = true;
+  el("estadoCamara").textContent = "Permite el acceso a la cámara para tomar la fotografía.";
+  actualizarBoton();
+  try {
+    const flujo = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:"environment"}, width:{ideal:1600}, height:{ideal:1200}}});
+    if (turno !== turnoCamara) { flujo.getTracks().forEach(track => track.stop()); return; }
+    flujoCamara = flujo;
+    const video = el("videoCamara");
+    video.srcObject = flujo;
+    await video.play();
+    if (turno !== turnoCamara) return;
+    el("capturarFoto").disabled = !video.videoWidth;
+    el("estadoCamara").textContent = "Encuadra los residuos y pulsa Tomar foto.";
+    flujo.getVideoTracks().forEach(track => track.addEventListener("ended", () => {
+      if (turno === turnoCamara) { detenerCamara(); ofrecerCamaraNativa(); }
+    }));
+  } catch {
+    if (turno === turnoCamara) { detenerCamara(); ofrecerCamaraNativa(); }
+  }
+});
+el("videoCamara").addEventListener("loadeddata", () => {
+  if (camaraAbierta && flujoCamara && el("videoCamara").videoWidth) el("capturarFoto").disabled = false;
+});
+el("cerrarCamara").addEventListener("click", () => { detenerCamara(); el("estadoCamara").textContent = ""; });
+el("capturarFoto").addEventListener("click", async () => {
+  const video = el("videoCamara");
+  if (!camaraAbierta || !flujoCamara || !video.videoWidth || enviando) return;
+  const turno = turnoCamara;
+  el("capturarFoto").disabled = true;
+  const canvas = document.createElement("canvas");
+  try {
+    const escala = Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
+    canvas.width = Math.max(1,Math.round(video.videoWidth*escala));
+    canvas.height = Math.max(1,Math.round(video.videoHeight*escala));
+    canvas.getContext("2d",{alpha:false}).drawImage(video,0,0,canvas.width,canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.92));
+    if (turno !== turnoCamara) return;
+    if (!blob || !blob.size) throw Error();
+    detenerCamara();
+    el("estadoCamara").textContent = "";
+    await prepararFoto(new File([blob],"captura.jpg",{type:"image/jpeg"}));
+  } catch {
+    if (turno === turnoCamara) { detenerCamara(); ofrecerCamaraNativa(); }
+  } finally { canvas.width = canvas.height = 1; }
+});
+window.addEventListener("pagehide", detenerCamara);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && flujoCamara) { detenerCamara(); el("estadoCamara").textContent = "Cámara cerrada. Puedes volver a abrirla."; }
 });
 const quitarFoto = document.createElement("button");
 quitarFoto.type = "button";
@@ -492,6 +603,9 @@ quitarFoto.addEventListener("click", () => {
   if (enviando) return;
   ++seleccionFoto; limpiarFoto();
   el("foto").value = "";
+  el("fotoCamaraNativa").value = "";
+  detenerCamara();
+  el("estadoCamara").textContent = "";
   el("estadoFoto").textContent = "";
   quitarFoto.hidden = true;
   procesandoFoto = false; errorFoto = false; actualizarBoton();
@@ -506,9 +620,9 @@ el("formReporte").addEventListener(
     const boton = el("btnEnviar");
     const resultado = el("resultado");
 
-    if (boton.disabled || enviando || !verificacionToken || procesandoFoto || errorFoto) return;
+    if (boton.disabled || enviando || !verificacionToken || procesandoFoto || errorFoto || camaraAbierta) return;
     enviando = true;
-    el("foto").disabled = true;
+    for (const id of ["foto", "fotoCamaraNativa", "abrirCamara", "abrirGaleria", "abrirNativa"]) el(id).disabled = true;
     quitarFoto.disabled = true;
 
     boton.disabled = true;
@@ -548,6 +662,9 @@ el("formReporte").addEventListener(
       if (respuesta.ok && data.registrado === true) {
 
         this.reset();
+        detenerCamara();
+        el("estadoCamara").textContent = "";
+        el("abrirNativa").hidden = true;
         limpiarFoto();
         el("estadoFoto").textContent = "";
         quitarFoto.hidden = true;
@@ -584,7 +701,7 @@ el("formReporte").addEventListener(
 
       verificacionToken = "";
       enviando = false;
-      el("foto").disabled = false;
+      for (const id of ["foto", "fotoCamaraNativa", "abrirCamara", "abrirGaleria", "abrirNativa"]) el(id).disabled = false;
       quitarFoto.disabled = false;
       estadoVerificacion("Renovando verificación...");
       try { if (widgetId !== null) turnstile.reset(widgetId); else falloVerificacion(); } catch { falloVerificacion(); }
