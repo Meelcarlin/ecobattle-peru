@@ -1,5 +1,6 @@
 
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID, createHmac } from "node:crypto";
+import { isIP } from "node:net";
 
 export default {
   async fetch(request) {
@@ -10,35 +11,26 @@ export default {
         headers: { "Cache-Control": "no-store" }
       });
 
-    if (request.method !== "POST") {
-      return responder({
-        mensaje: "Metodo no permitido"
-      }, 405);
+    const siteKey = process.env.TURNSTILE_SITE_KEY?.trim();
+    const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+    if (request.method === "GET") {
+      if (!siteKey || !secret) return responder({mensaje: "Verificacion no configurada"}, 503);
+      return responder({siteKey});
     }
-
+    if (request.method !== "POST") {
+      return responder({mensaje: "Metodo no permitido"}, 405);
+    }
     const url = process.env.SUPABASE_URL?.trim();
     const key = process.env.SUPABASE_SECRET_KEY?.trim();
-    const token = process.env.ECOBATTLE_PILOT_TOKEN;
-
-    if (!url || !key || !token ||
-        token.length < 32 ||
-        !key.startsWith("sb_secret_")) {
-      return responder({
-        mensaje: "Configuracion incompleta"
-      }, 500);
+    if (!url || !key?.startsWith("sb_secret_") || !siteKey || !secret) {
+      return responder({mensaje: "Configuracion incompleta"}, 503);
     }
-
-    const recibido =
-      request.headers.get("x-pilot-token") || "";
-
-    const a = Buffer.from(recibido);
-    const b = Buffer.from(token);
-
-    if (a.length !== b.length ||
-        !timingSafeEqual(a, b)) {
-      return responder({
-        mensaje: "Acceso no autorizado"
-      }, 401);
+    // Vercel sobreescribe X-Forwarded-For para conexiones directas.
+    const ip = (request.headers.get("x-forwarded-for") || "").trim();
+    if (!isIP(ip)) return responder({mensaje: "No se pudo verificar la conexion"}, 503);
+    const largo = Number(request.headers.get("content-length"));
+    if (largo > 4 * 1024 * 1024 + 65536) {
+      return responder({mensaje: "El envio supera el tamano permitido"}, 413);
     }
 
     const base = url.replace(/\/+$/, "");
@@ -88,6 +80,42 @@ export default {
           mensaje: "Revisa los datos del reporte"
         }, 400);
       }
+
+      const token = form.get("cf-turnstile-response");
+      if (typeof token !== "string" || !token || token.length > 2048) {
+        return responder({mensaje: "Completa la verificacion de seguridad"}, 403);
+      }
+      let verificado;
+      try {
+        const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({secret, response: token}),
+          signal: AbortSignal.timeout(8000)
+        });
+        if (!r.ok) throw new Error("siteverify");
+        verificado = await r.json();
+      } catch {
+        return responder({mensaje: "Verificacion temporalmente no disponible"}, 503);
+      }
+      if (verificado.success !== true ||
+          verificado.hostname !== "ecobattle-peru.vercel.app" ||
+          verificado.action !== "reportar_residuos") {
+        return responder({mensaje: "Verificacion invalida o vencida. Intenta nuevamente"}, 403);
+      }
+      // No se almacena la IP en claro. El identificador rota diariamente.
+      const huella = createHmac("sha256", secret)
+        .update(new Date().toISOString().slice(0, 10) + "|" + ip).digest("hex");
+      const limite = await fetch(`${base}/rest/v1/rpc/ecobattle_reservar_envio_v6`, {
+        method: "POST",
+        headers: {apikey: key, "Content-Type": "application/json"},
+        body: JSON.stringify({p_clave: huella}),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!limite.ok) return responder({mensaje: "Control de envios no disponible"}, 503);
+      const permitido = await limite.json();
+      if (permitido === false) return responder({mensaje: "Limite temporal de envios alcanzado. Intenta mas tarde"}, 429);
+      if (permitido !== true) return responder({mensaje: "Control de envios no disponible"}, 503);
 
       const id = randomUUID();
       const foto = form.get("foto");

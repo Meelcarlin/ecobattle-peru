@@ -203,9 +203,7 @@ footer {
   <p>Proyecto piloto — Chorrillos</p>
 
   <div class="aviso">
-    🔒 Prueba privada del sistema.
-    El envío está reservado para usuarios autorizados.
-    Los reportes enviados se almacenarán en la base de datos.
+    Participación ciudadana sin contraseña. Los reportes se almacenan de forma privada y quedan pendientes de revisión. No es un canal oficial municipal.
   </div>
 
   <section class="report-section" aria-labelledby="paso01">
@@ -298,21 +296,13 @@ footer {
 
   </section>
   <section class="report-section" aria-labelledby="paso03">
-  <h3 class="report-heading" id="paso03"><span class="report-number">03</span>Acceso y envío</h3>
-  <label for="token">🔒 Contraseña de acceso piloto</label>
-
-  <input id="token"
-    type="password"
-    autocomplete="off"
-    placeholder="Ingresa tu contraseña de pruebas"
-    minlength="32"
-    required>
-
-  <small>
-    Acceso temporal para las pruebas del proyecto.
-  </small>
-
-  <button type="submit" class="enviar" id="btnEnviar">
+  <h3 class="report-heading" id="paso03"><span class="report-number">03</span>Verificación y envío</h3>
+  <p>Completa la verificación de seguridad para enviar tu reporte sin contraseña.</p>
+  <div id="verificacion" style="max-width:100%;min-height:70px"></div>
+  <p id="estadoVerificacion" role="status">Cargando protección antispam...</p>
+  <button type="button" id="recargarVerificacion" class="gps" hidden>Reintentar verificación</button>
+  <small>Cloudflare procesa datos técnicos para prevenir abusos. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Privacidad</a>.</small>
+  <button type="submit" class="enviar" id="btnEnviar" disabled>
     Enviar reporte ambiental
   </button>
 
@@ -321,7 +311,7 @@ footer {
 </section>
 </form>
 <aside class="report-aside" aria-label="Guía de participación">
-  <div class="panel"><span class="aside-tag">GUÍA RÁPIDA</span><h2>Tu reporte en tres pasos</h2><ol><li><strong>Ubica.</strong> Señala el lugar donde se encuentran los residuos. Usa el GPS solo si estás allí.</li><li><strong>Documenta.</strong> Describe la acumulación y, si puedes hacerlo sin riesgo, adjunta una foto.</li><li><strong>Envía.</strong> Ingresa tu clave piloto y conserva el código de seguimiento.</li></ol></div>
+  <div class="panel"><span class="aside-tag">GUÍA RÁPIDA</span><h2>Tu reporte en tres pasos</h2><ol><li><strong>Ubica.</strong> Señala el lugar donde se encuentran los residuos. Usa el GPS solo si estás allí.</li><li><strong>Documenta.</strong> Describe la acumulación y, si puedes hacerlo sin riesgo, adjunta una foto.</li><li><strong>Envía.</strong> Completa la verificación y conserva el código de seguimiento.</li></ol></div>
   <div class="panel"><span class="aside-tag">PARTICIPACIÓN RESPONSABLE</span><h2>Cuida tu seguridad</h2><p>No te expongas al tránsito, no manipules residuos peligrosos y evita incluir personas o datos privados.</p><p>Este es un prototipo académico independiente, no un canal oficial de atención municipal.</p><a href="/dashboard.html">Explorar el observatorio →</a></div>
 </aside>
 </div>
@@ -333,6 +323,48 @@ footer {
 <script>
 
 const el = id => document.getElementById(id);
+let verificacionToken = "", widgetId = null, enviando = false;
+function estadoVerificacion(mensaje, permitirReintento = false) {
+  el("estadoVerificacion").textContent = mensaje;
+  el("recargarVerificacion").hidden = !permitirReintento;
+  el("btnEnviar").disabled = enviando || !verificacionToken;
+}
+function falloVerificacion() {
+  verificacionToken = "";
+  estadoVerificacion("No se pudo verificar. Reintenta la verificación.", true);
+}
+async function iniciarVerificacion() {
+  try {
+    const r = await fetch("/api/reportar", {cache: "no-store"});
+    if (!r.ok) throw Error();
+    const {siteKey} = await r.json();
+    if (!siteKey) throw Error();
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+      setTimeout(reject, 15000);
+    });
+    widgetId = turnstile.render("#verificacion", {
+      sitekey: siteKey, action: "reportar_residuos", language: "es", size: "flexible",
+      "response-field": false,
+      callback(token) { verificacionToken = token; estadoVerificacion("Verificación completada. Puedes enviar tu reporte."); },
+      "expired-callback"() { verificacionToken = ""; estadoVerificacion("Verificación vencida. Actualizando..."); },
+      "error-callback": falloVerificacion,
+      "timeout-callback": falloVerificacion
+    });
+  } catch { falloVerificacion(); }
+}
+el("recargarVerificacion").addEventListener("click", () => {
+  if (enviando) return;
+  verificacionToken = "";
+  estadoVerificacion("Reiniciando verificación...");
+  if (widgetId !== null && window.turnstile) {
+    try { turnstile.reset(widgetId); } catch { falloVerificacion(); }
+  } else { location.reload(); }
+});
+iniciarVerificacion();
 
 function obtenerUbicacion() {
 
@@ -423,7 +455,8 @@ el("formReporte").addEventListener(
     const boton = el("btnEnviar");
     const resultado = el("resultado");
 
-    if (boton.disabled) return;
+    if (boton.disabled || enviando || !verificacionToken) return;
+    enviando = true;
 
     boton.disabled = true;
     boton.textContent = "Enviando reporte...";
@@ -433,6 +466,7 @@ el("formReporte").addEventListener(
       "Conectando con EcoBattle Perú...";
 
     const datos = new FormData();
+    datos.append("cf-turnstile-response", verificacionToken);
 
     datos.append("distrito", el("distrito").value);
     datos.append("zona", el("zona").value.trim());
@@ -453,9 +487,6 @@ el("formReporte").addEventListener(
 
       const respuesta = await fetch("/api/reportar", {
         method: "POST",
-        headers: {
-          "x-pilot-token": el("token").value
-        },
         body: datos
       });
 
@@ -496,8 +527,10 @@ el("formReporte").addEventListener(
 
     } finally {
 
-      el("token").value = "";
-      boton.disabled = false;
+      verificacionToken = "";
+      enviando = false;
+      estadoVerificacion("Renovando verificación...");
+      try { if (widgetId !== null) turnstile.reset(widgetId); else falloVerificacion(); } catch { falloVerificacion(); }
       boton.textContent = "Enviar reporte ambiental";
 
     }
