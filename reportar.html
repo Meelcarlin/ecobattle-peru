@@ -254,10 +254,11 @@ footer {
   <label for="foto">📷 Fotografía de los residuos (opcional)</label>
 
   <input id="foto" type="file"
-    accept="image/jpeg,image/png,image/webp">
+    accept="image/*">
 
-  <small>Formatos JPG, PNG o WebP. Máximo 4 MB.</small>
+  <small>JPG, PNG, WebP u otras imágenes compatibles con tu navegador. Las fotos se optimizan automáticamente antes de enviarse. Hasta 40 MB de origen.</small>
 
+  <p id="estadoFoto" role="status" aria-live="polite" style="font-size:14px;overflow-wrap:anywhere"></p>
   <img id="vistaFoto" alt="Vista previa de la fotografía" hidden>
 
   <label for="tipo">Tipo de residuo</label>
@@ -324,10 +325,14 @@ footer {
 
 const el = id => document.getElementById(id);
 let verificacionToken = "", widgetId = null, enviando = false;
+let fotoLista = null, procesandoFoto = false, errorFoto = false, seleccionFoto = 0;
+function actualizarBoton() {
+  el("btnEnviar").disabled = enviando || !verificacionToken || procesandoFoto || errorFoto;
+}
 function estadoVerificacion(mensaje, permitirReintento = false) {
   el("estadoVerificacion").textContent = mensaje;
   el("recargarVerificacion").hidden = !permitirReintento;
-  el("btnEnviar").disabled = enviando || !verificacionToken;
+  actualizarBoton();
 }
 function falloVerificacion() {
   verificacionToken = "";
@@ -406,44 +411,90 @@ function obtenerUbicacion() {
 let urlFoto = null;
 
 function limpiarFoto() {
-
   if (urlFoto) URL.revokeObjectURL(urlFoto);
-
   el("vistaFoto").hidden = true;
   el("vistaFoto").removeAttribute("src");
   urlFoto = null;
+  fotoLista = null;
 }
 
-el("foto").addEventListener("change", function() {
+function abrirImagen(archivo) {
+  return new Promise((resolve, reject) => {
+    const imagen = new Image();
+    const url = URL.createObjectURL(archivo);
+    imagen.onload = () => { URL.revokeObjectURL(url); resolve(imagen); };
+    imagen.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No se pudo leer la imagen. Prueba con JPG, PNG o WebP.")); };
+    imagen.src = url;
+  });
+}
 
+async function optimizarFoto(archivo) {
+  if (archivo.size > 40 * 1024 * 1024) throw new Error("La foto supera los 40 MB de origen. Usa una resolución de cámara menor.");
+  const imagen = await abrirImagen(archivo);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", {alpha: false});
+  if (!ctx || !imagen.naturalWidth || !imagen.naturalHeight) throw new Error("No se pudo preparar la imagen.");
+  const objetivo = 1500 * 1024;
+  try {
+    for (const lado of [1600, 1280, 960, 720]) {
+      const escala = Math.min(1, lado / Math.max(imagen.naturalWidth, imagen.naturalHeight));
+      canvas.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
+      canvas.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+      for (const calidad of [0.88, 0.75, 0.60]) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", calidad));
+        if (blob && blob.type === "image/jpeg" && blob.size > 0 && blob.size <= objetivo) {
+          return new File([blob], "evidencia.jpg", {type: "image/jpeg"});
+        }
+      }
+    }
+    throw new Error("No se pudo reducir la fotografía. Prueba con otra imagen.");
+  } finally { canvas.width = canvas.height = 1; }
+}
+
+el("foto").addEventListener("change", async function() {
+  const seleccion = ++seleccionFoto;
   limpiarFoto();
-
   const archivo = this.files[0];
-
+  const estado = el("estadoFoto");
+  errorFoto = false;
+  procesandoFoto = !!archivo;
+  actualizarBoton();
+  estado.textContent = archivo ? "Optimizando fotografía..." : "";
+  quitarFoto.hidden = !archivo;
   if (!archivo) return;
-
-  const permitidos = [
-    "image/jpeg",
-    "image/png",
-    "image/webp"
-  ];
-
-  if (!permitidos.includes(archivo.type)) {
-    alert("Selecciona una imagen JPG, PNG o WebP.");
-    this.value = "";
-    return;
+  try {
+    const nueva = await optimizarFoto(archivo);
+    if (seleccion !== seleccionFoto) return;
+    fotoLista = nueva;
+    urlFoto = URL.createObjectURL(nueva);
+    el("vistaFoto").src = urlFoto;
+    el("vistaFoto").hidden = false;
+    estado.textContent = "✅ Fotografía lista: " + (archivo.size / 1048576).toFixed(2) + " MB → " + (nueva.size / 1048576).toFixed(2) + " MB.";
+  } catch (error) {
+    if (seleccion !== seleccionFoto) return;
+    errorFoto = true;
+    estado.textContent = "No se pudo preparar la foto. " + (error.message || "Selecciona otra imagen.");
+    quitarFoto.hidden = false;
+  } finally {
+    if (seleccion === seleccionFoto) { procesandoFoto = false; actualizarBoton(); }
   }
-
-  if (archivo.size > 4 * 1024 * 1024) {
-    alert("La fotografía no debe superar los 4 MB.");
-    this.value = "";
-    return;
-  }
-
-  urlFoto = URL.createObjectURL(archivo);
-  el("vistaFoto").src = urlFoto;
-  el("vistaFoto").hidden = false;
-
+});
+const quitarFoto = document.createElement("button");
+quitarFoto.type = "button";
+quitarFoto.className = "gps";
+quitarFoto.textContent = "Quitar fotografía";
+quitarFoto.hidden = true;
+el("estadoFoto").after(quitarFoto);
+quitarFoto.addEventListener("click", () => {
+  if (enviando) return;
+  ++seleccionFoto; limpiarFoto();
+  el("foto").value = "";
+  el("estadoFoto").textContent = "";
+  quitarFoto.hidden = true;
+  procesandoFoto = false; errorFoto = false; actualizarBoton();
 });
 
 el("formReporte").addEventListener(
@@ -455,8 +506,10 @@ el("formReporte").addEventListener(
     const boton = el("btnEnviar");
     const resultado = el("resultado");
 
-    if (boton.disabled || enviando || !verificacionToken) return;
+    if (boton.disabled || enviando || !verificacionToken || procesandoFoto || errorFoto) return;
     enviando = true;
+    el("foto").disabled = true;
+    quitarFoto.disabled = true;
 
     boton.disabled = true;
     boton.textContent = "Enviando reporte...";
@@ -477,7 +530,7 @@ el("formReporte").addEventListener(
     datos.append("cantidad", el("cantidad").value);
     datos.append("descripcion", el("descripcion").value.trim());
 
-    const foto = el("foto").files[0];
+    const foto = fotoLista;
 
     if (foto) {
       datos.append("foto", foto);
@@ -496,6 +549,8 @@ el("formReporte").addEventListener(
 
         this.reset();
         limpiarFoto();
+        el("estadoFoto").textContent = "";
+        quitarFoto.hidden = true;
 
         el("estadoGPS").textContent =
           "Activa tu ubicación o ingresa las coordenadas.";
@@ -529,6 +584,8 @@ el("formReporte").addEventListener(
 
       verificacionToken = "";
       enviando = false;
+      el("foto").disabled = false;
+      quitarFoto.disabled = false;
       estadoVerificacion("Renovando verificación...");
       try { if (widgetId !== null) turnstile.reset(widgetId); else falloVerificacion(); } catch { falloVerificacion(); }
       boton.textContent = "Enviar reporte ambiental";
