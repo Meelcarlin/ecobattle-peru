@@ -149,22 +149,54 @@ footer {
   color: #64766c;
 }
 </style>
+<link rel="stylesheet" href="/ecobattle.css?v=5">
+<link rel="icon" type="image/svg+xml" href="/ecobattle.svg">
+<meta name="theme-color" content="#073d30">
+<style>
+.eb-report-page main{max-width:1120px}
+.eb-report-page .hero{padding:32px clamp(22px,4vw,46px);margin-bottom:24px}
+.eb-report-page .hero h1{font-size:clamp(35px,4.5vw,57px);max-width:760px;line-height:1.06}
+.eb-report-page .hero p{margin:12px 0 0;font-size:16px}
+.report-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+#formReporte{border:1px solid var(--line);padding:clamp(18px,3vw,32px);min-width:0;box-shadow:var(--shadow)}
+#formReporte h2{font-size:clamp(24px,3vw,30px);margin:0 0 6px}
+#formReporte > p{margin:0;color:var(--muted)}
+.report-section{border:0;padding:22px 0 0;margin:24px 0 0;border-top:1px solid var(--line);min-width:0}
+.report-heading{display:flex;align-items:center;gap:10px;margin:0 0 5px;font-size:19px;color:var(--forest)}
+.report-number{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:#e8f1df;color:var(--forest);font-size:12px;font-weight:800}
+#formReporte label{font-size:14px;margin:15px 0 7px}
+#formReporte input,#formReporte select,#formReporte textarea{font-size:16px;color:var(--ink);padding:12px;min-width:0}
+#formReporte textarea{resize:vertical}
+#formReporte small{display:block;color:var(--muted);font-size:12px;margin:7px 0 0}
+#formReporte .aviso{font-size:13px;margin:14px 0 0}
+#formReporte .gps{background:#e8f1df;color:var(--forest);border:1px solid #c6dac8;min-height:48px}
+#formReporte .enviar{background:var(--forest);color:white;min-height:52px}
+#formReporte .coordenadas{grid-template-columns:repeat(2,minmax(0,1fr))}
+#estadoGPS{color:var(--muted);margin:9px 0 0}
+#foto{border:1px dashed #9bb7a4;background:#f7faf5;padding:12px}
+#foto::file-selector-button{border:0;border-radius:7px;background:#e8f1df;color:var(--forest);padding:9px 12px;font-weight:700;margin-right:10px;cursor:pointer}
+#vistaFoto{background:#edf3eb;border:1px solid var(--line);padding:5px;max-height:340px}
+#resultado:empty{display:none} #formReporte #resultado:not(:empty){margin-top:14px} #formReporte #resultado.exito{color:#166534} #formReporte #resultado.error{color:#991b1b}
+.report-aside{display:grid;gap:14px}.report-aside .panel{background:white;margin:0;padding:20px}.report-aside h2{font-size:19px;margin:0 0 12px}.report-aside p,.report-aside li{font-size:14px;color:var(--muted)}.report-aside ol{padding-left:20px;margin:0}.report-aside li+li{margin-top:12px}.report-aside a{color:var(--leaf);font-weight:750;text-decoration:none}.report-aside .aside-tag{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--leaf);display:block;margin-bottom:8px}
+@media(max-width:800px){.report-layout{grid-template-columns:minmax(0,1fr)}.report-aside{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.report-aside{grid-template-columns:1fr}.eb-report-page .hero{padding:24px 20px}.report-section{margin-top:19px;padding-top:19px}#formReporte{padding:18px}.report-heading{font-size:17px}#formReporte .coordenadas{grid-template-columns:1fr}#foto{font-size:14px!important}.eb-header .eb-links a{font-size:12px}}
+</style>
 </head>
 
-<body>
+<body class="eb-report-page">
+<a class="eb-skip" href="#eb-main">Ir al contenido</a>
 
-<header>
-  <a href="/">🌱 EcoBattle Perú</a>
-</header>
+<header class="eb-header"><nav class="eb-nav" aria-label="Navegación principal"><a class="eb-brand" href="/"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#073d30"/><path d="M32 51C32 38 32 29 43 17" fill="none" stroke="#d5f58b" stroke-width="4" stroke-linecap="round"/><path d="M32 36C13 37 12 23 14 15C28 15 36 22 32 36M33 29C34 15 44 10 54 11C54 24 46 32 33 29" fill="#d5f58b"/><path d="M13 47H51" stroke="#72b98b" stroke-width="3" stroke-linecap="round"/></svg><span>EcoBattle Perú<small>CIUDAD · COMUNIDAD · IMPACTO</small></span></a><div class="eb-links"><a href="/">Inicio</a><a href="/reportar.html" class="eb-report" aria-current="page">Reportar</a><a href="/dashboard.html">Observatorio</a><a href="/comunidad.html">Comunidad</a><a href="/admin.html">Administración</a></div><span class="eb-tag">PILOTO / CHORRILLOS</span></nav></header>
 
-<main>
+<main id="eb-main">
 
 <section class="hero">
-  <small>OBSERVATORIO AMBIENTAL CIUDADANO</small>
-  <h1>Tu ciudad.<br>Tu voz.<br><span>Tu impacto.</span></h1>
-  <p>Ayúdanos a identificar los puntos críticos de acumulación de residuos.</p>
+  <small>PARTICIPACIÓN CIUDADANA · PILOTO CHORRILLOS</small>
+  <h1>Reporta. <span>Genera impacto.</span></h1>
+  <p>Registra un punto de acumulación de residuos y ayuda a convertir la evidencia ciudadana en información útil para la gestión ambiental.</p>
 </section>
 
+<div class="report-layout">
 <form id="formReporte">
 
   <h2>Nuevo reporte ambiental</h2>
@@ -176,6 +208,8 @@ footer {
     Los reportes enviados se almacenarán en la base de datos.
   </div>
 
+  <section class="report-section" aria-labelledby="paso01">
+  <h3 class="report-heading" id="paso01"><span class="report-number">01</span>Ubicación del reporte</h3>
   <label for="distrito">Distrito</label>
   <select id="distrito" required>
     <option value="Chorrillos">Chorrillos</option>
@@ -191,9 +225,9 @@ footer {
     placeholder="Calle, avenida o parque"
     maxlength="200" required>
 
-  <label>Ubicación del punto crítico</label>
+  <label for="btnGPS">Ubicación del punto crítico</label>
 
-  <button type="button" class="gps"
+  <button id="btnGPS" type="button" class="gps"
     onclick="obtenerUbicacion()">
     📍 Obtener ubicación GPS
   </button>
@@ -216,7 +250,10 @@ footer {
     </div>
   </div>
 
-  <label for="foto">📷 Fotografía de los residuos</label>
+  </section>
+  <section class="report-section" aria-labelledby="paso02">
+  <h3 class="report-heading" id="paso02"><span class="report-number">02</span>Evidencia y tipo de residuo</h3>
+  <label for="foto">📷 Fotografía de los residuos (opcional)</label>
 
   <input id="foto" type="file"
     accept="image/jpeg,image/png,image/webp">
@@ -259,6 +296,9 @@ footer {
     No manipules residuos peligrosos.
   </div>
 
+  </section>
+  <section class="report-section" aria-labelledby="paso03">
+  <h3 class="report-heading" id="paso03"><span class="report-number">03</span>Acceso y envío</h3>
   <label for="token">🔒 Contraseña de acceso piloto</label>
 
   <input id="token"
@@ -278,15 +318,17 @@ footer {
 
   <p id="resultado" role="status"></p>
 
+</section>
 </form>
+<aside class="report-aside" aria-label="Guía de participación">
+  <div class="panel"><span class="aside-tag">GUÍA RÁPIDA</span><h2>Tu reporte en tres pasos</h2><ol><li><strong>Ubica.</strong> Señala el lugar donde se encuentran los residuos. Usa el GPS solo si estás allí.</li><li><strong>Documenta.</strong> Describe la acumulación y, si puedes hacerlo sin riesgo, adjunta una foto.</li><li><strong>Envía.</strong> Ingresa tu clave piloto y conserva el código de seguimiento.</li></ol></div>
+  <div class="panel"><span class="aside-tag">PARTICIPACIÓN RESPONSABLE</span><h2>Cuida tu seguridad</h2><p>No te expongas al tránsito, no manipules residuos peligrosos y evita incluir personas o datos privados.</p><p>Este es un prototipo académico independiente, no un canal oficial de atención municipal.</p><a href="/dashboard.html">Explorar el observatorio →</a></div>
+</aside>
+</div>
 
 </main>
 
-<footer>
-  EcoBattle Perú © 2026<br>
-  Reporta. Participa. Transforma.<br>
-  Plataforma ciudadana de acceso gratuito.
-</footer>
+<footer class="eb-footer"><span><strong>EcoBattle Perú</strong> · Chorrillos, Lima · Prototipo académico independiente</span><a href="/">Volver al inicio ↑</a></footer>
 
 <script>
 
